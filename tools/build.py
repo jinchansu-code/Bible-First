@@ -2,7 +2,7 @@
 import json, os, shutil, sys
 W=os.path.expanduser('~/work')
 tpl=open(f'{W}/tools/app-template.html').read()
-STARTS={'ot1':'2027-02-14','ot2':'2027-05-16','ot3':'2027-08-15','ot4':'2027-11-14'}
+STARTS={'ot1':'','ot2':'','ot3':'','ot4':''}  # 날짜 표시 안 함(목사님 결정). 넣으면 요일 탭 날짜·오늘의 공부 안내가 생김
 def meta(i):
     b=json.load(open(f'{W}/build/{i}/{i}.json'))
     return {'title':' '.join(b['title'].split()), 'range':' '.join(b['range'].split())}
