@@ -119,12 +119,11 @@ figure figcaption{font-size:13px;color:var(--mute)}
 <div class="toast" id="toast">저장되었습니다</div>
 <script>
 {
-const BOOK_FILE='ot1.json';
-// ▼ 1분기 첫 공부 시작일(일요일). 형식 'YYYY-MM-DD'. 비워 두면('') 모든 과가 열립니다.
-const START='2027-02-14';
+/*CONFIG*/const BOOKS=[{"id": "ot1", "file": "ot1.json", "base": "q1/", "start": "2027-02-14", "url": "q1/", "title": "1분기 시작 — 창조에서 야곱까지", "range": "제1과 – 제13과 · 창세기 1–36장"}, {"id": "ot2", "file": "ot2.json", "base": "q2/", "start": "2027-05-16", "url": "q2/", "title": "2분기 구원 — 요셉에서 가데스까지", "range": "제14과 – 제26과 · 창세기 37–50장 · 출애굽기 · 욥기 · 레위기 · 민수기"}, {"id": "ot3", "file": "ot3.json", "base": "q3/", "start": "2027-08-15", "url": "q3/", "title": "3분기 승리와 실패 — 요단에서 사울까지", "range": "제27과 – 제39과 · 민수기 21장~ · 신명기 · 여호수아 · 사사기 · 룻기 · 사무엘상"}, {"id": "ot4", "file": "ot4.json", "base": "q4/", "start": "2027-11-14", "url": "q4/", "title": "4분기 포로와 귀환 — 다니엘에서 말라기까지", "range": "제40과 – 제52과 · 다니엘 · 에스라 · 에스더 · 느헤미야 · 소선지서"}];/*END*/
+const MULTI=BOOKS.length>1;let P='',HB='#',BK=null;
 const DAYIDX={'개요':0,'일':0,'월':1,'화':2,'수':3,'목':4,'금':5,'안식일':6};
 const d0=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
-const sd=START?new Date(+START.slice(0,4),+START.slice(5,7)-1,+START.slice(8,10)):null;
+let sd=null;const mkD=v=>v?new Date(+v.slice(0,4),+v.slice(5,7)-1,+v.slice(8,10)):null;
 const addD=(d,k)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+k);
 const openDate=n=>sd?addD(sd,7*(n-1)):null;
 const LOCK=false; // true면 시작일부터 한 주씩 열림, false면 모든 과가 처음부터 열림
@@ -169,7 +168,7 @@ function block(b){
     case 'write':return ta(b.id);
     case 'fill':return `<div class="fill">${parts(b.parts)}</div>`;
     case 'table':return `<div class="scroll"><table>${b.rows.map(r=>`<tr>${r.map(c=>`<td>${c.inp?inp(c.inp):c.chk?ck(c.chk,c.x):c.x}</td>`).join('')}</tr>`).join('')}</table></div>`;
-    case 'img':return `<figure><img src="${b.src}" alt="교재 도표" loading="lazy"><figcaption>그림을 누르면 크게 볼 수 있습니다</figcaption></figure>`;
+    case 'img':return `<figure><img src="${BK.base}${b.src}" alt="교재 도표" loading="lazy"><figcaption>그림을 누르면 크게 볼 수 있습니다</figcaption></figure>`;
   }
   return '';
 }
@@ -188,25 +187,26 @@ function home(){
   ${(()=>{const t=today();
     if(t&&t.before&&LOCK)return `<div class="cont">${fmt(sd)}(일)에 제1과가 열립니다<span>${t.days}일 남았습니다. 먼저 ‘들어가며’를 읽어 보세요.</span></div>`;
     if(t&&t.before&&!done)return `<a class="cont" href="#l1-d0">공부 시작하기<span>함께 시작하는 날은 ${fmt(sd)}(일)입니다. 미리 읽어 보셔도 좋습니다.</span></a>`;
-    if(t&&t.L)return `<a class="cont" href="#l${t.L.n}-d${t.i}">오늘의 공부 · ${fmt(d0())} ${WK[d0().getDay()]}요일<span>제${t.L.n}과 ${esc(t.L.title)} · ${esc(t.L.days[t.i].label)} — ${esc(t.L.days[t.i].theme)}</span></a>`+(nx&&(nx[0].n<t.L.n)?`<a class="cont2" href="#l${nx[0].n}-d${nx[1]}">밀린 공부 이어서 하기 · 제${nx[0].n}과 ${esc(nx[0].days[nx[1]].label)}</a>`:'');
-    return nx?`<a class="cont" href="#l${nx[0].n}-d${nx[1]}">${done?'이어서 공부하기':'공부 시작하기'}<span>제${nx[0].n}과 ${esc(nx[0].title)} · ${esc(nx[0].days[nx[1]].label)}</span></a>`:`<div class="cont">1분기를 모두 마쳤습니다. 수고하셨습니다!</div>`;})()}
+    if(t&&t.L)return `<a class="cont" href="#${P}l${t.L.n}-d${t.i}">오늘의 공부 · ${fmt(d0())} ${WK[d0().getDay()]}요일<span>제${t.L.n}과 ${esc(t.L.title)} · ${esc(t.L.days[t.i].label)} — ${esc(t.L.days[t.i].theme)}</span></a>`+(nx&&(nx[0].n<t.L.n)?`<a class="cont2" href="#${P}l${nx[0].n}-d${nx[1]}">밀린 공부 이어서 하기 · 제${nx[0].n}과 ${esc(nx[0].days[nx[1]].label)}</a>`:'');
+    return nx?`<a class="cont" href="#${P}l${nx[0].n}-d${nx[1]}">${done?'이어서 공부하기':'공부 시작하기'}<span>제${nx[0].n}과 ${esc(nx[0].title)} · ${esc(nx[0].days[nx[1]].label)}</span></a>`:`<div class="cont">1분기를 모두 마쳤습니다. 수고하셨습니다!</div>`;})()}
   ${ADMIN?'<p class="pct">관리자용: 날짜와 상관없이 모든 과가 열려 있습니다. 교인용은 '+fmt(sd||d0())+'부터 한 주씩 열립니다.</p>':''}
   <div class="bar"><i style="width:${pct}%"></i></div><div class="pct">전체 진도 ${done} / ${total}일 (${pct}%)</div>
   </div></section>
   <div class="wrap">
   <p class="sec-t">처음이라면</p>
-  <ul class="list"><li><a href="#intro"><span class="n">i</span><b>들어가며 · 이 책을 사용하는 법</b><small>교재의 흐름과 표시 읽는 법</small></a></li></ul>
+  <ul class="list"><li><a href="#${P}intro"><span class="n">i</span><b>들어가며 · 이 책을 사용하는 법</b><small>교재의 흐름과 표시 읽는 법</small></a></li></ul>
   <p class="sec-t">13주 과정</p>
   <ul class="list">${B.lessons.map(L=>{const d=lessonDone(L),n=STUDY(L).length,r=readsOf(L),rd=r.filter(b=>S.v[b.id]).length;
-   if(!isOpen(L.n))return `<li class="lock"><a href="#l${L.n}"><span class="n">${L.n}</span><b>제${L.n}과 ${esc(L.title)}</b><small>🔒 ${fmt(openDate(L.n))}에 열립니다</small></a></li>`;
-   return `<li class="${d===n?'done':''}"><a href="#l${L.n}"><span class="n">${d===n?'✓':L.n}</span><b>제${L.n}과 ${esc(L.title)}</b><small>${esc(L.mem?L.mem.ref:'')} · 공부 ${d}/${n}일 · 통독 ${rd}/${r.length}</small><div class="bar"><i style="width:${d/n*100}%"></i></div></a></li>`}).join('')}</ul>
+   if(!isOpen(L.n))return `<li class="lock"><a href="#${P}l${L.n}"><span class="n">${L.n}</span><b>제${L.n}과 ${esc(L.title)}</b><small>🔒 ${fmt(openDate(L.n))}에 열립니다</small></a></li>`;
+   return `<li class="${d===n?'done':''}"><a href="#${P}l${L.n}"><span class="n">${d===n?'✓':L.n}</span><b>제${L.n}과 ${esc(L.title)}</b><small>${esc(L.mem?L.mem.ref:'')} · 공부 ${d}/${n}일 · 통독 ${rd}/${r.length}</small><div class="bar"><i style="width:${d/n*100}%"></i></div></a></li>`}).join('')}</ul>
+  ${BK.up?`<a class="btn" href="${BK.up}" style="margin-top:8px">다른 분기 보기</a>`:''}
   ${canSave?'':'<p class="note">이 브라우저에서는 기록이 저장되지 않습니다. 다른 브라우저로 열어 주세요.</p>'}
   <p class="note" style="margin-bottom:60px">적은 답과 체크는 이 기기의 브라우저에만 저장됩니다. 기기를 바꾸기 전에 ‘내 기록’에서 백업해 두세요.</p>
   </div>`;
 }
 function bindPv(){const b=document.getElementById('pv');if(b)b.onclick=()=>{S.preview=!S.preview;save();flash(S.preview?'미리보기: 모든 과가 열립니다':'미리보기를 껐습니다');home();scrollTo(0,0)}}
 function intro(){
-  app.innerHTML=`<div class="lhead"><div class="wrap"><div class="k">${esc(B.series)}</div><h1>들어가며</h1></div></div><main class="wrap">${B.intro.map(block).join('')}<div class="foot"><a class="btn pri" href="#l1">제1과 시작하기</a><a class="btn" href="#">처음으로</a></div></main>`;
+  app.innerHTML=`<div class="lhead"><div class="wrap"><div class="k">${esc(B.series)}</div><h1>들어가며</h1></div></div><main class="wrap">${B.intro.map(block).join('')}<div class="foot"><a class="btn pri" href="#l1">제1과 시작하기</a><a class="btn" href="${HB}">처음으로</a></div></main>`;
 }
 function lesson(n,di){
   const L=B.lessons.find(x=>x.n===n);if(!L)return home();
@@ -215,12 +215,12 @@ function lesson(n,di){
   const D=L.days[di];if(!D)return lesson(n,0);
   S.last=`l${n}-d${di}`;save();
   const k=dkey(L,di),isO=D.key==='개요',done=!!S.done[k];
-  const nextHref=di<L.days.length-1?`#l${n}-d${di+1}`:(B.lessons.find(x=>x.n===n+1)&&isOpen(n+1)?`#l${n+1}-d0`:'#');
+  const nextHref=di<L.days.length-1?`#${P}l${n}-d${di+1}`:(B.lessons.find(x=>x.n===n+1)&&isOpen(n+1)?`#${P}l${n+1}-d0`:HB);
   const nextLabel=di<L.days.length-1?`다음: ${L.days[di+1].label}`:(B.lessons.find(x=>x.n===n+1)?(isOpen(n+1)?`다음 과: 제${n+1}과`:`제${n+1}과는 ${fmt(openDate(n+1))}에 열립니다`):'처음으로');
   app.innerHTML=`<div class="lhead"><div class="wrap">
    <div class="k">제${L.n}과</div><h1>${esc(L.title)}</h1>
    ${L.mem?`<div class="mem"><small>기억절 · ${esc(L.mem.ref)}</small>${esc(L.mem.x)}</div>`:''}
-   <nav class="tabs" aria-label="요일">${L.days.map((d,i)=>`<a href="#l${n}-d${i}" class="${i===di?'on':''} ${S.done[dkey(L,i)]?'ok':''}">${esc(d.key==='개요'?'한눈에':d.key)}${sd&&d.key!=='개요'?`<small>${(x=>x.getMonth()+1+'/'+x.getDate())(addD(openDate(n),DAYIDX[d.key]))}</small>`:''}</a>`).join('')}</nav>
+   <nav class="tabs" aria-label="요일">${L.days.map((d,i)=>`<a href="#${P}l${n}-d${i}" class="${i===di?'on':''} ${S.done[dkey(L,i)]?'ok':''}">${esc(d.key==='개요'?'한눈에':d.key)}${sd&&d.key!=='개요'?`<small>${(x=>x.getMonth()+1+'/'+x.getDate())(addD(openDate(n),DAYIDX[d.key]))}</small>`:''}</a>`).join('')}</nav>
   </div></div>
   <main class="wrap">
    <div class="dayh"><div class="k">${esc(isO?'이번 주':D.label)}${D.kind?' · '+esc(D.kind):''}</div><h2>${esc(D.theme)}</h2></div>
@@ -229,11 +229,11 @@ function lesson(n,di){
    <div class="foot">
     ${isO?'':`<button class="btn ${done?'done':'pri'}" id="mark">${done?'✓ 이 날 공부를 마쳤습니다 (다시 누르면 취소)':'이 날 공부 마침'}</button>`}
     <a class="btn ${isO||done?'pri':''}" href="${nextHref}">${nextLabel}</a>
-    <a class="btn" href="#">과 목록으로</a>
+    <a class="btn" href="${HB}">과 목록으로</a>
    </div>
   </main>`;
   const m=document.getElementById('mark');
-  if(m)m.onclick=()=>{if(S.done[k])delete S.done[k];else S.done[k]=Date.now();save();if(S.done[k]){flash('수고하셨습니다!');location.hash=nextHref.slice(1)||'';if(nextHref==='#')route()}else route()};
+  if(m)m.onclick=()=>{if(S.done[k])delete S.done[k];else S.done[k]=Date.now();save();if(S.done[k]){flash('수고하셨습니다!');location.hash=nextHref.slice(1)||'';if(nextHref===HB)route()}else route()};
 }
 function mine(){
   const rows=[];
@@ -251,14 +251,36 @@ function mine(){
    <button class="btn" id="doRestore" style="margin-top:10px">복원</button>
    <h3>내가 적은 답과 메모 (${rows.length})</h3>
    ${rows.join('')||'<p class="note">아직 적은 답이 없습니다.</p>'}
-   <div class="foot"><a class="btn" href="#">처음으로</a></div>
+   <div class="foot"><a class="btn" href="${HB}">처음으로</a></div>
   </main>`;
   document.getElementById('copy').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);flash('백업 코드를 복사했습니다')}catch(e){const r=document.getElementById('restore');r.value=code;r.select();flash('코드를 길게 눌러 복사하세요')}};
   document.getElementById('doRestore').onclick=()=>{try{const t=JSON.parse(decodeURIComponent(escape(atob(document.getElementById('restore').value.trim()))));if(!t||typeof t.v!=='object')throw 0;S=Object.assign({v:{},done:{},memo:{}},t);save();setFs(S.fs||17);flash('복원했습니다');route()}catch(e){flash('백업 코드가 올바르지 않습니다')}};
 }
+const cache={};
+function shelf(){
+  app.innerHTML=`<section class="hero"><div class="wrap"><div class="k">MY BIBLE FIRST · 성인 소그룹 1년 과정</div><h1>말씀 먼저</h1><div class="r">구약 1년, 네 분기</div>${ADMIN?'<p class="pct">관리자용: 모든 분기와 과가 열려 있습니다.</p>':''}</div></section>
+  <div class="wrap"><ul class="list">${BOOKS.map((b,i)=>`<li><a href="${b.url||'#'+b.id}"><span class="n">${i+1}</span><b>${esc(b.title||b.id)}</b><small>${esc(b.range||'')}${b.start?' · '+fmt(mkD(b.start))+' 시작':''}</small></a></li>`).join('')}</ul></div>`;
+}
+function useBook(id,then){
+  const bk=BOOKS.find(b=>b.id===id)||BOOKS[0];
+  if(B&&B.id===bk.id)return then();
+  const go=j=>{B=j;BK=bk;sd=mkD(bk.start);P=MULTI?bk.id+'-':'';HB=MULTI?'#'+bk.id:'#';document.getElementById('brand').textContent=(ADMIN&&!MULTI?'[관리자] ':'')+'말씀 먼저 · '+(j.title.split('—')[0].trim());then()};
+  if(cache[bk.id])return go(cache[bk.id]);
+  app.innerHTML='<div class="loading">교재를 불러오는 중입니다…</div>';
+  fetch(bk.base+bk.file).then(r=>r.json()).then(j=>{cache[bk.id]=j;go(j)}).catch(()=>{app.innerHTML='<div class="loading">교재를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</div>'});
+}
 function route(){
-  const h=location.hash.slice(1);let m;
-  if(!B)return;
+  let h=location.hash.slice(1);
+  if(MULTI){
+    if(h===''||h==='shelf'){document.getElementById('brand').textContent=(ADMIN?'[관리자] ':'')+'말씀 먼저';shelf();scrollTo(0,0);return}
+    if(h==='mine'){if(B)return route2('mine');return useBook(BOOKS[0].id,()=>route2('mine'))}
+    const mm=h.match(/^([a-z]+\d+)(?:-(.*))?$/);
+    if(!mm){shelf();return}
+    return useBook(mm[1],()=>route2(mm[2]||''));
+  }
+  useBook(BOOKS[0].id,()=>route2(h));
+}
+function route2(h){let m;
   if(h==='intro')intro();
   else if(h==='mine')mine();
   else if(m=h.match(/^l(\d+)(?:-d(\d+))?$/))lesson(+m[1],m[2]==null?null:+m[2]);
@@ -271,7 +293,7 @@ app.addEventListener('input',e=>{const id=e.target.dataset&&e.target.dataset.id;
 app.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id||e.target.type!=='checkbox')return;if(e.target.checked)S.v[id]=1;else delete S.v[id];save()});
 app.addEventListener('click',e=>{const im=e.target.closest('figure img');if(im){im.style.maxWidth='none';im.style.width=im.style.width==='200%'?'100%':'200%';im.parentElement.style.overflowX='auto'}});
 addEventListener('hashchange',route);
-fetch(BOOK_FILE).then(r=>r.json()).then(j=>{B=j;document.getElementById('brand').textContent='말씀 먼저 · '+(j.title.split('—')[0].trim());route()}).catch(()=>{app.innerHTML='<div class="loading">교재를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</div>'});
+route();
 }
 </script>
 </body>
