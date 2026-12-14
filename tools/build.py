@@ -18,7 +18,7 @@ def copybook(i,dst):
     os.makedirs(dst,exist_ok=True)
     shutil.copy(f'{W}/build/{i}/{i}.json',dst)
     shutil.copytree(f'{W}/build/{i}/img',f'{dst}/img',dirs_exist_ok=True)
-SETS=[('구약편','ot','q'),('신약편','nt','nt')]  # (그룹, bookid 접두, 폴더 접두)
+SETS=[('구약편','ot','q'),('신약편','nt','nt'),('왕국편','kg','kg'),('비유편','pb','pb')]  # (그룹, bookid 접두, 폴더 접두)
 out=sys.argv[1]; adm=sys.argv[2]
 root=[];admb=[]
 for grp,bp,fp in SETS:

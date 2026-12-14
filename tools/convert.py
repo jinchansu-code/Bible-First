@@ -75,6 +75,8 @@ def conv_box(t, ctx):
             lines.append({'fill':fill_parts(tx,ctx)})
         else:
             lines.append({'x':runs_html(p)})
+    if len(ps)==1 and first.startswith('오늘의 통독') and '☐' in first:
+        return {'t':'read','id':ctx.id(),'x':esc(first.split('☐',1)[-1].strip())}
     if len(ps)==1:
         return {'t':'box','title':'','lines':[{'x':runs_html(ps[0])}]}
     return {'t':'box','title':esc(first),'lines':lines}
@@ -162,14 +164,15 @@ starts=[]
 for i,it in enumerate(items):
     if it[0]=='p' and ptext(it)=='말씀 먼저' and (size(it[1]) or 0)>=20:
         for j in range(i+1,i+5):
-            m=re.fullmatch(r'제(\d+)과',ptext(items[j]) or '')
+            m=re.fullmatch(r'제\s*(\d+)\s*과',ptext(items[j]) or '')
             if m: starts.append((i,j,int(m.group(1)))); break
 
 # book meta from cover
 if items[1][0]=='t':
     cover=items[1][1].rows[0].cells[0].text.split('\n')
-    book={'id':bookid,'series':'말씀 먼저','kicker':cover[0].strip(),'title':cover[2].strip() if len(cover)>2 else '','range':ptext(items[3]),
-      'motto':{'x':ptext(items[5]),'ref':ptext(items[6])}}
+    after=[ptext(it) for it in items[2:12] if it[0]=='p' and ptext(it)]
+    book={'id':bookid,'series':'말씀 먼저','kicker':cover[0].strip(),'title':cover[2].strip() if len(cover)>2 else '','range':after[0],
+      'motto':{'x':after[1],'ref':after[2]}}
 else:  # 신약편 표지: 문단형
     cp=[ptext(it) for it in items[:12] if it[0]=='p' and ptext(it)]
     # ['말씀 먼저','신약편 · …','MY BIBLE FIRST …','1분기','오심 — …','제1과 ~ 제13과','민락교회 소그룹']
@@ -181,7 +184,7 @@ def find(txt, start=0):
         if ptext(items[k])==txt: return k
     return None
 a=find('들어가며');a=a if a is not None else find('이 책을 사용하는 법'); b=find('차례')
-lens_i=next(k for k in range(len(items)) if re.match(r'^(\d분기 )?대쟁투 렌즈( —|$)',ptext(items[k]) or '') and (size(items[k][1]) or 0)>=14)
+lens_i=next(k for k in range(len(items)) if re.match(r'^(\d분기 )?(대쟁투|비유) 렌즈( —|$)',ptext(items[k]) or '') and (size(items[k][1]) or 0)>=14)
 ictx=Ctx(f'{bookid}-intro')
 intro=[x for x in blocks_from(items[a:b],ictx)+blocks_from(items[lens_i:starts[0][0]],ictx) if x['t']!='write']
 book['intro']=intro
@@ -192,7 +195,7 @@ for k,(i,j,n) in enumerate(starts):
     seg=items[j+1:end]
     title=ptext(seg[0]); seg=seg[1:]
     sub=None
-    if seg and seg[0][0]=='p' and ptext(seg[0]) and not bold(seg[0][1]) and (size(seg[0][1]) or 0)>=11.5:
+    if seg and seg[0][0]=='p' and ptext(seg[0]) and not bold(seg[0][1]) and (size(seg[0][1]) or 0)>=10.5 and len(ptext(seg[0]))<40 and not ptext(seg[0]).startswith('모임일'):
         sub=ptext(seg[0]); seg=seg[1:]
     ctx=Ctx(f'{bookid}-L{n}')
     # split by day tables
