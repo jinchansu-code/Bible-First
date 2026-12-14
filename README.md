@@ -2,6 +2,6 @@
 
 민락교회 소그룹 「말씀 먼저」 교재를 휴대폰과 PC에서 읽고, 체크하고, 답과 메모를 적을 수 있는 웹 교재입니다.
 
-- 주소: https://jinchansu-code.github.io/bible-first/
+- 주소: https://jinchansu-code.github.io/Bible-First/
 - 1분기 시작일은 `index.html`의 `START` 값으로 정합니다. 매주 일요일 한 과씩 열립니다.
 - 적은 답·체크·메모는 각자 기기의 브라우저에만 저장됩니다.
