@@ -166,17 +166,22 @@ for i,it in enumerate(items):
             if m: starts.append((i,j,int(m.group(1)))); break
 
 # book meta from cover
-cover=items[1][1].rows[0].cells[0].text.split('\n')
-book={'id':bookid,'series':'말씀 먼저','kicker':cover[0].strip(),'title':cover[2].strip() if len(cover)>2 else '','range':ptext(items[3]),
+if items[1][0]=='t':
+    cover=items[1][1].rows[0].cells[0].text.split('\n')
+    book={'id':bookid,'series':'말씀 먼저','kicker':cover[0].strip(),'title':cover[2].strip() if len(cover)>2 else '','range':ptext(items[3]),
       'motto':{'x':ptext(items[5]),'ref':ptext(items[6])}}
+else:  # 신약편 표지: 문단형
+    cp=[ptext(it) for it in items[:12] if it[0]=='p' and ptext(it)]
+    # ['말씀 먼저','신약편 · …','MY BIBLE FIRST …','1분기','오심 — …','제1과 ~ 제13과','민락교회 소그룹']
+    book={'id':bookid,'series':'말씀 먼저 · '+cp[1].split('·')[0].strip(),'kicker':cp[2],'title':f'{cp[3]}  {cp[4]}','range':cp[5]+'  ·  '+cp[1],'motto':None}
 
 # intro: from '들어가며' to '차례'
 def find(txt, start=0):
     for k in range(start,len(items)):
         if ptext(items[k])==txt: return k
     return None
-a=find('들어가며'); b=find('차례')
-lens_i=next(k for k in range(len(items)) if (ptext(items[k]) or '').startswith('대쟁투 렌즈 —'))
+a=find('들어가며');a=a if a is not None else find('이 책을 사용하는 법'); b=find('차례')
+lens_i=next(k for k in range(len(items)) if re.match(r'^(\d분기 )?대쟁투 렌즈( —|$)',ptext(items[k]) or '') and (size(items[k][1]) or 0)>=14)
 ictx=Ctx(f'{bookid}-intro')
 intro=[x for x in blocks_from(items[a:b],ictx)+blocks_from(items[lens_i:starts[0][0]],ictx) if x['t']!='write']
 book['intro']=intro
@@ -186,6 +191,9 @@ for k,(i,j,n) in enumerate(starts):
     end=starts[k+1][0] if k+1<len(starts) else len(items)
     seg=items[j+1:end]
     title=ptext(seg[0]); seg=seg[1:]
+    sub=None
+    if seg and seg[0][0]=='p' and ptext(seg[0]) and not bold(seg[0][1]) and (size(seg[0][1]) or 0)>=11.5:
+        sub=ptext(seg[0]); seg=seg[1:]
     ctx=Ctx(f'{bookid}-L{n}')
     # split by day tables
     parts=[('개요',None,[])]
@@ -195,7 +203,7 @@ for k,(i,j,n) in enumerate(starts):
             if cells[0] in DAYS:
                 parts.append((cells[0],cells,[])); continue
         parts[-1][2].append(it)
-    L={'n':n,'title':title,'days':[]}
+    L={'n':n,'title':title,'sub':sub,'days':[]}
     for name,cells,its in parts:
         bl=blocks_from(its,ctx)
         if name=='개요':
